@@ -86,7 +86,7 @@ export default function InstanceTransfer({ onClose }) {
             try {
               const f = e.target.files?.[0];
               if (!f) return;
-              if (f.size > 128 * 1024 * 1024) throw Error("备份超过 128MB");
+              if (f.size > 384 * 1024 * 1024) throw Error("备份超过 384 MiB");
               const value = JSON.parse(await f.text());
               if (
                 value.format !== "ha3d-instance-backup" ||

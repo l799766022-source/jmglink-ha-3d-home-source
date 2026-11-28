@@ -1,7 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
-import { readInstanceJson } from "../apps/server/src/routes/instanceJson.js";
+import {
+  INSTANCE_BODY_LIMIT,
+  readInstanceJson,
+} from "../apps/server/src/routes/instanceJson.js";
+
+test("global instance backup import accepts files up to 384 MiB", () => {
+  assert.equal(INSTANCE_BODY_LIMIT, 384 * 1024 * 1024);
+});
 
 test("instance JSON parses split UTF-8 without keeping a whole request string", async () => {
   const value = {

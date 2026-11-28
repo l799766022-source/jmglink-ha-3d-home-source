@@ -325,7 +325,7 @@ export async function registerInstanceBackup(
           });
           const size = Number(req.headers["content-length"]);
           if (size > INSTANCE_BODY_LIMIT)
-            throw Object.assign(Error("备份超过 128MB"), { statusCode: 413 });
+            throw Object.assign(Error("备份超过 384 MiB"), { statusCode: 413 });
         },
       },
       async (req) => {

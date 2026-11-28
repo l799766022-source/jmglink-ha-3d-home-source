@@ -77,7 +77,7 @@ Add-on 模式使用 Supervisor 提供的 `SUPERVISOR_TOKEN` 连接当前 Home As
 | --- | --- | --- |
 | `log_level` | `info` | 排查问题时可改为 `debug` |
 | `external_access` | `false` | 常规 Ingress 使用保持关闭 |
-| `node_max_old_space_mb` | `256` | Node.js V8 old-space 上限，允许 `128–512 MiB`；约 2 GiB 内存的 HAOS 主机建议保持默认值 |
+| `node_max_old_space_mb` | `512` | Node.js V8 old-space 上限，允许 `128–512 MiB`；此个人修复版为导入大型全局备份提高默认值，低内存 HAOS 主机应先确认有足够可用内存 |
 | `nice_level` | `10` | 后台进程 nice 值，允许 `0–19`；数值越大 CPU 优先级越低 |
 | `resource_log_interval_minutes` | `5` | 资源统计日志间隔，允许 `0–60` 分钟；设为 `0` 关闭 |
 

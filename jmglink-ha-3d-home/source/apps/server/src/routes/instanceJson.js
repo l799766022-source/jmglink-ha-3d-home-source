@@ -3,7 +3,7 @@ import { pipeline } from "node:stream/promises";
 import { parser } from "stream-json/parser.js";
 import { streamValues } from "stream-json/streamers/stream-values.js";
 
-export const INSTANCE_BODY_LIMIT = 128 * 1024 * 1024;
+export const INSTANCE_BODY_LIMIT = 384 * 1024 * 1024;
 
 // Do not retain the complete UTF-8/UTF-16 request alongside the parsed instance.
 // Keep Fastify's other JSON routes on its standard, small-request parser.
@@ -20,7 +20,7 @@ export async function readInstanceJson(
       for await (const chunk of source.iterator({ destroyOnReturn: false })) {
         bytes += Buffer.byteLength(chunk);
         if (bytes > limit)
-          throw Object.assign(Error("备份超过 128MB"), { statusCode: 413 });
+          throw Object.assign(Error("备份超过 384 MiB"), { statusCode: 413 });
         yield chunk;
       }
     })(),
