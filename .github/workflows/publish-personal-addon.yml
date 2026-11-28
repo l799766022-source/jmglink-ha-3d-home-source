@@ -1,0 +1,117 @@
+name: 构建个人修复版 Add-on 镜像
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/publish-personal-addon.yml
+      - jmglink-ha-3d-home/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-addon-image
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE: ghcr.io/l799766022-source/jmglink-ha-3d-home-custom
+
+jobs:
+  build:
+    name: 构建 ${{ matrix.architecture }} 镜像
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            architecture: amd64
+            build_arch: amd64
+          - platform: linux/arm64
+            architecture: aarch64
+            build_arch: aarch64
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: 为 ARM64 启用模拟
+        if: matrix.platform == 'linux/arm64'
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
+        with:
+          platforms: arm64
+
+      - name: 创建 Buildx 构建器
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: 登录 GitHub 容器镜像库
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_USER: ${{ github.actor }}
+        run: printf '%s' "$GH_TOKEN" | docker login "$REGISTRY" --username "$GH_USER" --password-stdin
+
+      - name: 构建并上传镜像
+        working-directory: jmglink-ha-3d-home
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          ARCHITECTURE: ${{ matrix.architecture }}
+          BUILD_ARCH: ${{ matrix.build_arch }}
+        run: |
+          set -euo pipefail
+          version="$(awk '$1 == "version:" { print $2; exit }' config.yaml)"
+          docker buildx build \
+            --platform "$PLATFORM" \
+            --provenance=false \
+            --build-arg HA3D_RELEASE_BUILD=1 \
+            --build-arg BUILD_ARCH="$BUILD_ARCH" \
+            --build-arg BUILD_VERSION="$version" \
+            --tag "$IMAGE:build-${GITHUB_SHA}-${ARCHITECTURE}" \
+            --push \
+            .
+
+  publish:
+    name: 发布并验证多架构镜像
+    needs: build
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-24.04
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: 创建 Buildx 构建器
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: 登录 GitHub 容器镜像库
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_USER: ${{ github.actor }}
+        run: printf '%s' "$GH_TOKEN" | docker login "$REGISTRY" --username "$GH_USER" --password-stdin
+
+      - name: 汇总双架构标签并验证
+        working-directory: jmglink-ha-3d-home
+        run: |
+          set -euo pipefail
+          version="$(awk '$1 == "version:" { print $2; exit }' config.yaml)"
+          amd64_image="$IMAGE:build-${GITHUB_SHA}-amd64"
+          arm64_image="$IMAGE:build-${GITHUB_SHA}-aarch64"
+          docker buildx imagetools create \
+            --tag "$IMAGE:latest" \
+            --tag "$IMAGE:$version" \
+            "$amd64_image" \
+            "$arm64_image"
+          inspection="$(docker buildx imagetools inspect "$IMAGE:$version")"
+          printf '%s\n' "$inspection"
+          grep -q 'Platform:[[:space:]]*linux/amd64' <<< "$inspection"
+          grep -q 'Platform:[[:space:]]*linux/arm64' <<< "$inspection"

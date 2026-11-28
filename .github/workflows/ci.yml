@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      IMAGE: ghcr.io/zgfdada/jmglink-ha-3d-home-custom
+      IMAGE: ghcr.io/l799766022-source/jmglink-ha-3d-home-custom
 
     steps:
       - name: 检出源码
@@ -45,6 +45,7 @@ jobs:
           persist-credentials: false
 
       - name: 验证公开文件白名单与隔离规则
+        if: github.repository == 'zgfdada/jmglink-ha-3d-home-source'
         shell: bash
         run: |
           set -euo pipefail

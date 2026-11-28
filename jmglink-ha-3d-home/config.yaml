@@ -1,12 +1,12 @@
-name: JMGLink HA 3D Home Custom
-version: 0.1.5.48.4
+name: JMGLink HA 3D Home Custom (修复版)
+version: 0.1.5.48.5
 slug: jmglink_ha_3d_home_custom
 description: 由恢复源码构建，支持设备平台、本地模型库和可配置控制面板的 3D 户型图可视化与控制中心
-url: https://github.com/zgfdada/jmglink-ha-3d-home-custom
+url: https://github.com/l799766022-source/jmglink-ha-3d-home-source
 arch:
   - aarch64
   - amd64
-image: ghcr.io/zgfdada/jmglink-ha-3d-home-custom
+image: ghcr.io/l799766022-source/jmglink-ha-3d-home-custom
 startup: application
 boot: auto
 init: false
@@ -14,7 +14,7 @@ ingress: true
 ingress_port: 8099
 ingress_stream: true
 panel_icon: mdi:home-automation
-panel_title: 3D Home Custom
+panel_title: 3D Home 修复版
 panel_admin: false
 homeassistant_api: true
 ports:

@@ -18,6 +18,7 @@ env:
 
 jobs:
   prepare:
+    if: github.repository == 'zgfdada/jmglink-ha-3d-home-source'
     name: 校验版本与发布元数据
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -70,7 +71,7 @@ jobs:
           echo "amd_tag=$IMAGE:$version-amd64" >> "$GITHUB_OUTPUT"
 
   build_arm64:
-    if: needs.prepare.outputs.alias_digest == ''
+    if: github.repository == 'zgfdada/jmglink-ha-3d-home-source' && needs.prepare.outputs.alias_digest == ''
     name: 构建并发布 ARM64 镜像
     permissions:
       contents: read
@@ -142,7 +143,7 @@ jobs:
           exit 1
 
   build_amd64:
-    if: needs.prepare.outputs.alias_digest == ''
+    if: github.repository == 'zgfdada/jmglink-ha-3d-home-source' && needs.prepare.outputs.alias_digest == ''
     name: 构建并发布 AMD64 镜像
     permissions:
       contents: read
@@ -214,6 +215,7 @@ jobs:
           exit 1
 
   finalize:
+    if: github.repository == 'zgfdada/jmglink-ha-3d-home-source'
     name: 汇总多架构镜像并创建 Release
     permissions:
       contents: read
@@ -339,8 +341,8 @@ jobs:
           python3 scripts/publish-installation.py
 
   publish_alias:
+    if: github.repository == 'zgfdada/jmglink-ha-3d-home-source' && needs.prepare.outputs.alias_digest != ''
     needs: prepare
-    if: needs.prepare.outputs.alias_digest != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
