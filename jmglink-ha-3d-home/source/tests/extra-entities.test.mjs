@@ -15,9 +15,10 @@ import {extraEntityOptions,filterExtraEntities} from "../apps/web/src/app/device
 import {normalizePartMotionRules,motionCapabilityValues} from "../packages/schema/src/part-motion.js";
 import {createPartMotionEngine} from "../apps/web/src/domain/part-motion-engine.js";
 import {deviceCapabilityEntities} from "../packages/schema/src/associated-entities.js";
-import {HomeAssistantClient} from "../apps/server/src/ha/HomeAssistantClient.js";
+import {HomeAssistantClient,resolveEntityDeviceBinding} from "../apps/server/src/ha/HomeAssistantClient.js";
 import {inspectProject} from "../apps/server/src/device-platform/projectLifecycle.js";
 import {recordedEntityIds,resolveProjectConnection} from "../apps/web/src/app/device-development-center/project-basic.js";
+import {indexDevicesByEntityId} from "../apps/web/src/domain/entity-device-context.js";
 
 const devices=[{id:"car",name:"车辆"},{id:"tracker",name:"车辆定位集成"}];
 const entities=[
@@ -25,6 +26,50 @@ const entities=[
   {entityId:"device_tracker.car_location",name:"车辆位置",deviceId:"tracker",registryId:"tracker-reg",domain:"device_tracker",state:"home",attributes:{}},
   {entityId:"sensor.car_distance",name:"距家距离",registryId:"distance-reg",domain:"sensor",state:"80",attributes:{unit_of_measurement:"m"}},
 ];
+
+test("同一墙壁开关的不同按键可分别使用射灯与发光背板项目",()=>{
+  const spotlightEntity={entityId:"switch.wall_p2",name:"餐厅射灯",deviceId:"wall-switch",domain:"switch",state:"off",attributes:{}};
+  const backboardEntity={entityId:"switch.wall_p3",name:"发光背板",deviceId:"wall-switch",domain:"switch",state:"on",attributes:{}};
+  const templates=[
+    {id:"custom.dining-spotlight",name:"餐厅射灯"},
+    {id:"custom.dining-backboard",name:"餐厅发光背板"},
+  ];
+  const models=[
+    {id:"model.dining-spotlight",source:{shape:"spotlight"}},
+    {id:"model.dining-backboard",source:{shape:"backboard"}},
+  ];
+  const bindings=[
+    {deviceId:"wall-switch",deviceTemplateId:"custom.dining-spotlight",selectedEntityIds:[spotlightEntity.entityId],extraEntityIds:[],modelTemplateId:"model.dining-spotlight"},
+    {deviceId:"project:custom.dining-backboard",entityOnly:true,deviceTemplateId:"custom.dining-backboard",selectedEntityIds:[],extraEntityIds:[backboardEntity.entityId],modelTemplateId:"model.dining-backboard"},
+  ];
+  const store={
+    getBindings:()=>bindings,
+    getModelTemplates:()=>models,
+    getDeviceTemplates:()=>templates,
+  };
+  const ha=new HomeAssistantClient({mode:"standalone",ha:{restUrl:"http://ha.invalid/api"}},undefined,store);
+  ha.websocketReady=true;
+  ha.entities=new Map([[spotlightEntity.entityId,spotlightEntity],[backboardEntity.entityId,backboardEntity]]);
+
+  const resolvedEntities=ha.getEntities();
+  const spotlight=resolvedEntities.find(entity=>entity.entityId===spotlightEntity.entityId);
+  const backboard=resolvedEntities.find(entity=>entity.entityId===backboardEntity.entityId);
+  assert.equal(resolveEntityDeviceBinding(backboard, new Map(bindings.map(binding=>[binding.deviceId,binding]))),bindings[1]);
+  assert.equal(spotlight.deviceTemplateId,"custom.dining-spotlight");
+  assert.equal(spotlight.deviceModel.id,"model.dining-spotlight");
+  assert.equal(backboard.deviceTemplateId,"custom.dining-backboard");
+  assert.equal(backboard.deviceModel.id,"model.dining-backboard");
+
+  const aggregated=aggregateDeviceObjects({
+    devices:[{id:"wall-switch",name:"餐厅墙壁开关"}],
+    entities:resolvedEntities,
+    templates,
+    bindings,
+  });
+  const byEntityId=indexDevicesByEntityId(aggregated);
+  assert.equal(byEntityId.get(spotlightEntity.entityId).id,"wall-switch");
+  assert.equal(byEntityId.get(backboardEntity.entityId).id,"project:custom.dining-backboard");
+});
 
 test("无主设备的项目可独立保存额外实体、映射、摆放及动效，重开后保持身份",async()=>{
   const dir=await mkdtemp(path.join(os.tmpdir(),"extra-only-"));const app=Fastify();

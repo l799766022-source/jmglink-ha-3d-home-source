@@ -3,6 +3,20 @@ import {entityOnlyEntities} from "../../../../packages/schema/src/entity-only-de
 import { WebSocket } from "ws";
 import { homeAssistantBaseUrlFromRestUrl } from "../config/runtime.js";
 import { translatedEntityLabels } from "./entityTranslations.js";
+
+export function resolveEntityDeviceBinding(entity, bindings) {
+  const candidates = [...bindings.values()];
+  const selected = candidates.find((binding) =>
+    binding.selectedEntityIds?.includes(entity.entityId),
+  );
+  if (selected) return selected;
+
+  const entityOnly = candidates.find(
+    (binding) =>
+      binding.entityOnly && binding.extraEntityIds?.includes(entity.entityId),
+  );
+  return entityOnly ?? (entity.deviceId ? bindings.get(entity.deviceId) : undefined);
+}
 const supportedDomains = new Set([
   "light",
   "switch",
@@ -257,9 +271,7 @@ export class HomeAssistantClient extends EventEmitter {
       : (this.historyStore?.getEntities() ?? [...this.entities.values()]);
     const projectEntities = entityOnlyEntities([...bindings.values()], [...templates.values()], entities);
     return [...entities,...projectEntities].map((entity) => {
-      const binding = entity.deviceId
-        ? bindings.get(entity.deviceId)
-        : undefined;
+      const binding = resolveEntityDeviceBinding(entity, bindings);
       if (!binding) return entity;
       return {
         ...entity,

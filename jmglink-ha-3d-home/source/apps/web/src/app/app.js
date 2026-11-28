@@ -22,6 +22,7 @@ import {
   mergeEntityActionResult,
   resolveDeviceDisplayName,
 } from "../domain/device-platform-presentation.js";
+import { indexDevicesByEntityId } from "../domain/entity-device-context.js";
 (function () {
   const e = document.createElement("link").relList;
   if (e && e.supports && e.supports("modulepreload")) return;
@@ -1604,9 +1605,11 @@ function ht() {
     const source = at(a) ? i : ut;
     if (!at(a) || !devices.length) return source;
     const deviceById = new Map(devices.map((device) => [device.id, device]));
+    const deviceByEntityId = indexDevicesByEntityId(devices);
     return Object.fromEntries(
       Object.entries(source).map(([entityId, entity]) => {
-        const device = deviceById.get(entity.deviceId);
+        const device =
+          deviceByEntityId.get(entityId) ?? deviceById.get(entity.deviceId);
         const deviceEntities = (device?.entityIds ?? [])
           .concat(device?.extraEntityIds ?? [])
           .map((id) => source[id])

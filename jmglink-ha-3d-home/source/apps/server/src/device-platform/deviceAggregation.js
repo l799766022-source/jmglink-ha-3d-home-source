@@ -194,6 +194,7 @@ export function aggregateDeviceObjects({
       return {
         ...device,
         entityIds: deviceEntities.map((entity) => entity.entityId),
+        selectedEntityIds: binding?.selectedEntityIds ?? [],
         entities: deviceEntities,
         extraEntityIds: extraEntities.map(entity => entity.entityId),
         extraEntities,
