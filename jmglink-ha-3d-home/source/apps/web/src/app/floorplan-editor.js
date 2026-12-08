@@ -11421,6 +11421,21 @@ function vd({
                         }),
                         t.jsxs("label", {
                           children: [
+                            t.jsx("span", { children: "户型底板" }),
+                            t.jsx("input", {
+                              type: "checkbox",
+                              checked: b.showBaseSlab !== false,
+                              "aria-label": "显示自动生成的户型底板",
+                              onChange: (e) =>
+                                F((n) => ({ ...n, showBaseSlab: e.target.checked })),
+                            }),
+                          ],
+                        }),
+                        t.jsx("small", {
+                          children: "导入的建筑模型已有地面时，可关闭自动底板。",
+                        }),
+                        t.jsxs("label", {
+                          children: [
                             t.jsx("span", { children: "参考楼层" }),
                             t.jsxs(ns, {
                               value: Le,

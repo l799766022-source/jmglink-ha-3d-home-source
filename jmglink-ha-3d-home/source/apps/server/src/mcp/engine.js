@@ -165,6 +165,7 @@ export class McpEngine {
         name: f.name,
         height: f.height,
         level: f.level,
+        ...(f.showBaseSlab === false ? { showBaseSlab: false } : {}),
         walls: clean(f.walls),
         rooms: f.rooms.map((r) => ({
           id: r.id,

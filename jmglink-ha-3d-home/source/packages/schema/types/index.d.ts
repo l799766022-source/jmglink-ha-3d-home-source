@@ -160,6 +160,8 @@ export type Floor = {
     name: string;
     level: number;
     height: number;
+    /** Hide only the generated slab and its decorative edge; model floors remain visible. */
+    showBaseSlab?: boolean;
     walls: Wall[];
     rooms: Room[];
     openings: Opening[];

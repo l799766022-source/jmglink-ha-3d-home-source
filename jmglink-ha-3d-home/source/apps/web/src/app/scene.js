@@ -10735,8 +10735,8 @@ function fi({
     ref: O,
     position: [0, 0, 0],
     children: [
-      l && t.jsx(hi, {floors: [e], theme: c, presentationMode: f}),
-      l && !walkthrough && t.jsx(ui, {floors: [e], theme: c, presentationMode: f}),
+      l && e.showBaseSlab !== false && t.jsx(hi, {floors: [e], theme: c, presentationMode: f}),
+      l && e.showBaseSlab !== false && !walkthrough && t.jsx(ui, {floors: [e], theme: c, presentationMode: f}),
       l && (roofOcclusion || walkthrough) && t.jsx(ShadowOnlyRoof, {floor: e,visibleCeiling:walkthrough}),
       e.rooms.map((S) => {
         const B = `${e.id}:${S.id}`,
